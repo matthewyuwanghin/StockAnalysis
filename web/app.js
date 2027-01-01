@@ -44,6 +44,14 @@ const ui = {
 };
 let S = null; // server snapshot
 
+/* Two interchangeable backends:
+ *   server : the Python engine (quorum/webapp.py) answering api/*  -> live debates, live fills
+ *   static : a precomputed replay bundle in static/ (GitHub Pages)   -> step through 22 stages
+ * Relative URLs only, so the same app.js works at "/" and at "/StockAnalysis/". */
+const MODE = { kind: 'server', stage: 0, stages: 1, manifest: null, researchCache: null };
+const pad2 = (n) => String(n).padStart(2, '0');
+const RANGE_N = { '1W': 5, '2W': 10, '1M': 21, '2M': 42, '3M': 63 };
+
 async function api(path, opts) {
   const r = await fetch(path, opts);
   let j;
@@ -51,7 +59,41 @@ async function api(path, opts) {
   if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
   return j;
 }
-async function loadState() { S = await api('/api/state'); }
+async function detectMode() {
+  try {
+    const r = await fetch('api/state', { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); if (j && j.screener) { MODE.kind = 'server'; return; } }
+  } catch (e) { /* fall through to static */ }
+  const m = await (await fetch('static/manifest.json', { cache: 'no-store' })).json();
+  MODE.kind = 'static'; MODE.manifest = m; MODE.stages = m.stages;
+}
+async function loadState() {
+  if (MODE.kind === 'server') { S = await api('api/state'); return; }
+  S = await (await fetch(`static/state_${pad2(MODE.stage)}.json`, { cache: 'no-store' })).json();
+}
+async function loadResearchBundle() {
+  if (MODE.researchCache && MODE.researchCache.stage === MODE.stage) return MODE.researchCache.data;
+  const data = await (await fetch(`static/research_${pad2(MODE.stage)}.json`, { cache: 'no-store' })).json();
+  MODE.researchCache = { stage: MODE.stage, data };
+  return data;
+}
+/* static bundles store one 3M series per symbol; slice it client-side for 1W..3M */
+function sliceResearch(p, range) {
+  const n = RANGE_N[range] || 42;
+  const all = p.series || [];
+  const win = all.slice(Math.max(0, all.length - (n + 1)));
+  if (win.length < 2) return null;
+  const base = win[0][4], last = win[win.length - 1][4];
+  return { ...p, range, price: last, change_abs: Math.round((last - base) * 100) / 100,
+    change_pct: Math.round((last / base - 1) * 10000) / 100, base_date: win[0][0], prev_close: base,
+    series: win.map(([d, o, h, l, c, v]) => ({ date: d, open: o, high: h, low: l, close: c, volume: v })) };
+}
+async function fetchResearch(sym, range) {
+  if (MODE.kind === 'server') return api(`api/research/${encodeURIComponent(sym)}?range=${range}`);
+  const bundle = await loadResearchBundle();
+  const p = bundle[sym];
+  return p ? sliceResearch(p, range) : null;
+}
 function toast(msg) {
   const el = document.createElement('div');
   el.className = 'toast'; el.textContent = msg;
@@ -296,10 +338,10 @@ function renderTrial() {
 /* ------------------------------------------------------------------ tab: research */
 async function ensureResearch() {
   if (!S || ui.tab !== 'research') return;
-  const key = ui.sym + '|' + ui.range;
+  const key = `${MODE.stage}|${ui.sym}|${ui.range}`;
   if (ui.researchKey === key) return;
   try {
-    const r = await api(`/api/research/${encodeURIComponent(ui.sym)}?range=${ui.range}`);
+    const r = await fetchResearch(ui.sym, ui.range);
     ui.research = r; ui.researchKey = key;
   } catch (e) { ui.research = null; ui.researchKey = key; }
 }
@@ -454,7 +496,10 @@ function renderJournal() {
 function render() {
   const app = $('#app'), nav = $('#nav'), banner = $('#demo-banner');
   if (!S) { app.innerHTML = '<div class="loading">Loading…</div>'; return; }
-  if (S.dataset.mode !== 'real') {
+  if (MODE.kind === 'static') {
+    banner.hidden = false;
+    banner.textContent = 'Static replay demo · precomputed 21 sessions, simulated prices — run "python3 scripts/quorum_cli.py serve" for the live app.';
+  } else if (S.dataset.mode !== 'real') {
     banner.hidden = false;
     banner.textContent = 'Demo data · simulated prices, not real market data — run scripts/fetch_real_data.py to load real closes.';
   } else banner.hidden = true;
@@ -485,22 +530,38 @@ document.addEventListener('click', async (ev) => {
   if (act === 'row') { location.hash = '#/research/' + el.dataset.sym; return; }
   if (act === 'star') {
     ev.stopPropagation();
-    try { const r = await api('/api/star', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: el.dataset.sym }) });
-      S.starred = r.starred; S.screener.forEach(x => x.starred = r.starred.includes(x.symbol));
-      if (ui.research && ui.research.row) ui.research.row.starred = r.starred.includes(ui.research.symbol);
+    const sym = el.dataset.sym;
+    try {
+      let starred;
+      if (MODE.kind === 'static') {
+        starred = S.starred.includes(sym) ? S.starred.filter(x => x !== sym) : [...S.starred, sym];
+        toast('Static demo: stars are not saved');
+      } else {
+        starred = (await api('api/star', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: sym }) })).starred;
+      }
+      S.starred = starred; S.screener.forEach(x => x.starred = starred.includes(x.symbol));
+      if (ui.research && ui.research.row) ui.research.row.starred = starred.includes(ui.research.symbol);
       render();
     } catch (e) { toast(String(e.message || e)); }
     return;
   }
   if (act === 'advance') {
     await withBusy(async () => {
-      const r = await api('/api/advance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      S = r.state; ui.researchKey = ''; await ensureResearch();
-    }, 'Session complete');
+      if (MODE.kind === 'static') {
+        if (MODE.stage >= MODE.stages - 1) throw new Error('Replayed all sessions - press reset');
+        MODE.stage += 1; await loadState(); ui.researchKey = ''; await ensureResearch();
+      } else {
+        const r = await api('api/advance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        S = r.state; ui.researchKey = ''; await ensureResearch();
+      }
+    }, MODE.kind === 'static' ? 'Session complete (precomputed replay)' : 'Session complete');
     return;
   }
   if (act === 'reset') {
-    await withBusy(async () => { const r = await api('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); S = r.state; ui.researchKey = ''; await ensureResearch(); }, 'Reset to opening debate');
+    await withBusy(async () => {
+      if (MODE.kind === 'static') { MODE.stage = 0; await loadState(); ui.researchKey = ''; await ensureResearch(); }
+      else { const r = await api('api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); S = r.state; ui.researchKey = ''; await ensureResearch(); }
+    }, 'Reset to opening debate');
     return;
   }
 });
@@ -524,7 +585,8 @@ document.addEventListener('change', async (ev) => {
   if (el.dataset.act === 'sym') { ui.sym = el.value; ui.researchKey = ''; location.hash = '#/research/' + ui.sym; ensureResearch().then(render); render(); }
   if (el.dataset.act === 'sort') { ui.sort = el.value; render(); }
   if (el.dataset.act === 'risk') {
-    try { const r = await api('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ risk_level: Number(el.value) }) });
+    if (MODE.kind === 'static') { S.config.risk_level = Number(el.value); render(); toast('Static demo: risk level is display-only'); return; }
+    try { const r = await api('api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ risk_level: Number(el.value) }) });
       S.config = r.config; render();
     } catch (e) { toast(String(e.message || e)); }
   }
@@ -533,6 +595,7 @@ document.addEventListener('change', async (ev) => {
 /* ------------------------------------------------------------------ boot */
 (async function boot() {
   try {
+    await detectMode();
     await loadState();
     tabFromHash();
     await ensureResearch();

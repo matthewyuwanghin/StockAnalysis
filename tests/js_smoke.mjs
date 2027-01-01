@@ -12,10 +12,14 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const dir = process.argv[2];
-if (!dir) { console.error('usage: node tests/js_smoke.mjs <fixtures-dir>'); process.exit(2); }
-const state = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
-const research = JSON.parse(fs.readFileSync(path.join(dir, 'research.json'), 'utf8'));
+const mode = process.argv[3] || 'server';
+if (!dir) { console.error('usage: node tests/js_smoke.mjs <fixtures-dir> [server|static]'); process.exit(2); }
+const state = mode === 'static'
+  ? JSON.parse(fs.readFileSync(path.join(dir, 'state_00.json'), 'utf8'))
+  : JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
+const research = mode === 'static' ? null : JSON.parse(fs.readFileSync(path.join(dir, 'research.json'), 'utf8'));
 const appJs = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'web', 'app.js'), 'utf8');
+const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 
 const problems = [];
 const els = new Map();
@@ -40,20 +44,30 @@ const document = {
 const window = { addEventListener: (type, fn) => { (handlers['win:' + type] ||= []).push(fn); } };
 const location = { hash: '#/trial' };
 let stateCalls = 0;
-const fetch = async (url, opts = {}) => {
-  const method = opts.method || 'GET';
-  if (url === '/api/state') { stateCalls++; return { ok: true, json: async () => state }; }
-  if (url.startsWith('/api/research/')) {
-    const [sym, qs] = url.replace('/api/research/', '').split('?');
-    const range = new URLSearchParams(qs || '').get('range') || '2M';
-    const payload = research[`${sym}|${range}`];
-    return { ok: true, json: async () => payload };
-  }
-  if (method === 'POST') {
-    return { ok: true, json: async () => ({ ok: true, state, starred: state.starred, config: state.config }) };
-  }
-  return { ok: true, json: async () => ({}) };
-};
+const fetch = mode === 'static'
+  ? async (url) => {
+      // static hosting: api/* does not exist, the app must fall back to static/*
+      if (url.startsWith('api/')) return { ok: false, status: 404, json: async () => ({ error: 'no api' }) };
+      if (url === 'static/manifest.json') return { ok: true, json: async () => readJson(path.join(dir, 'manifest.json')) };
+      let m;
+      if ((m = url.match(/^static\/state_(\d+)\.json/))) { stateCalls++; return { ok: true, json: async () => readJson(path.join(dir, `state_${m[1]}.json`)) }; }
+      if ((m = url.match(/^static\/research_(\d+)\.json/))) return { ok: true, json: async () => readJson(path.join(dir, `research_${m[1]}.json`)) };
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
+  : async (url, opts = {}) => {
+      const method = opts.method || 'GET';
+      if (url === '/api/state' || url === 'api/state') { stateCalls++; return { ok: true, json: async () => state }; }
+      if (url.startsWith('/api/research/') || url.startsWith('api/research/')) {
+        const [sym, qs] = url.replace(/^\/?api\/research\//, '').split('?');
+        const range = new URLSearchParams(qs || '').get('range') || '2M';
+        const payload = research[`${sym}|${range}`];
+        return { ok: true, json: async () => payload };
+      }
+      if (method === 'POST') {
+        return { ok: true, json: async () => ({ ok: true, state, starred: state.starred, config: state.config }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    };
 
 const sandbox = {
   window, document, location, fetch, console,
@@ -126,4 +140,4 @@ if (problems.length) {
   for (const p of problems) console.error(' - ' + p);
   process.exit(1);
 }
-console.log(`js smoke OK: rendered ${app().length} chars, ${stateCalls} state fetch(es), no undefined/NaN`);
+console.log(`js smoke OK [${mode}]: rendered ${app().length} chars, ${stateCalls} state fetch(es), no undefined/NaN`);

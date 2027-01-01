@@ -16,6 +16,17 @@
 
 ---
 
+## ▶ Live demo（GitHub Pages，唔使裝任何嘢）
+
+**https://matthewyuwanghin.github.io/StockAnalysis/**
+
+- **靜態 replay 版**：預先算好 22 個 stage（開場辯論 + 21 個 session），`▶` 逐日 step、`↺` 重設；
+  Research 圖表、Screener 7 個 filter、Journal 全部可用。星標同風險滑桿喺靜態版只係顯示用（唔會 persist）。
+- 想要**真·動態**（即場辯論、真成交、改 config 會影響 sizing、換真 LLM）→ 喺本機行下面嘅 Python server。
+- 靜態 bundle 由 `python3 scripts/export_static.py` 生成去 `docs/`（改完 `web/` 或引擎之後要重新 export 再 push）。
+
+---
+
 ## 快速開始
 
 ```bash
@@ -69,6 +80,7 @@ web/                    index.html / styles.css / app.js（vanilla JS + SVG，�
 scripts/
   generate_demo_data.py 生成 demo OHLCV（決定性、錨定截圖價）
   fetch_real_data.py    用 Yahoo / Stooq 公開端點換成真實日線
+  export_static.py      預計算 22 個 stage → docs/static（GitHub Pages 靜態 replay）
   quorum_cli.py         CLI + serve
 data/
   universe.json         20 隻股票（demo 錨位、波幅、drift、logo）
@@ -79,6 +91,8 @@ data/
 tests/                  42 個 unittest + Node DOM-stub 前端 smoke test
 docs/ANALYSIS.md        超詳細截圖拆解 + 玩法 + 數學 + 陷阱 + 由零實作指南
 docs/RULES.md           精確規則規格（公式、門檻、狀態機、API、檔案格式）
+docs/index.html等       GitHub Pages 靜態站（由 web/ + scripts/export_static.py 生成）
+.github/workflows/ci.yml  push / PR 自動跑 43 個測試
 ```
 
 ---

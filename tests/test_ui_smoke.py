@@ -37,17 +37,27 @@ def _dump(out: Path) -> None:
 
 
 class UiSmokeTest(unittest.TestCase):
-    def test_app_js_renders_all_tabs(self):
+    def _run(self, fixtures: Path, mode: str):
         node = shutil.which("node")
         if not node:
             self.skipTest("node not installed")
+        proc = subprocess.run([node, str(ROOT / "tests" / "js_smoke.mjs"), str(fixtures), mode],
+                              capture_output=True, text=True, timeout=180)
+        self.assertEqual(proc.returncode, 0, msg=f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
+        self.assertIn("js smoke OK", proc.stdout)
+
+    def test_app_js_renders_all_tabs_server_mode(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
             _dump(out)
-            proc = subprocess.run([node, str(ROOT / "tests" / "js_smoke.mjs"), td],
-                                  capture_output=True, text=True, timeout=120)
-            self.assertEqual(proc.returncode, 0, msg=f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
-            self.assertIn("js smoke OK", proc.stdout)
+            self._run(out, "server")
+
+    def test_app_js_static_replay_bundle(self):
+        """The GitHub Pages bundle in docs/static must boot with no api/ at all."""
+        static = ROOT / "docs" / "static"
+        if not (static / "manifest.json").exists():
+            self.skipTest("static bundle not exported (run scripts/export_static.py)")
+        self._run(static, "static")
 
 
 if __name__ == "__main__":
