@@ -1,0 +1,10 @@
+{
+  "mode": "demo",
+  "source": "scripts/generate_demo_data.py (simulated, deterministic)",
+  "start": "2025-06-02",
+  "end": "2027-01-29",
+  "anchor_date": "2026-12-29",
+  "tickers": 20,
+  "paper_sessions": 21,
+  "note": "SIMULATED prices for demo only - not real market data. Run scripts/fetch_real_data.py to replace data/ohlcv/*.csv with real daily bars."
+}
