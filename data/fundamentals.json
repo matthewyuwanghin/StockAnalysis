@@ -1,0 +1,25 @@
+{
+  "_comment": "DEMO fundamentals snapshot (plausible, hand-written for the demo universe; NOT sourced from filings). Replace with real data (e.g. from SEC/yfinance/FMP) before drawing conclusions. Fields: rev_growth_yoy %, eps_growth_yoy %, fwd_pe x, net_margin %, analyst_target USD, next_earnings YYYY-MM-DD, market_cap_bn USD.",
+  "fundamentals": {
+    "NVDA":  {"rev_growth_yoy": 48.0, "eps_growth_yoy": 55.0, "fwd_pe": 33.0,  "net_margin": 52.0, "analyst_target": 215.0,  "next_earnings": "2027-02-24", "market_cap_bn": 4580},
+    "MSFT":  {"rev_growth_yoy": 15.0, "eps_growth_yoy": 18.0, "fwd_pe": 30.0,  "net_margin": 35.0, "analyst_target": 560.0,  "next_earnings": "2027-01-27", "market_cap_bn": 3810},
+    "GOOGL": {"rev_growth_yoy": 13.0, "eps_growth_yoy": 16.0, "fwd_pe": 22.0,  "net_margin": 28.0, "analyst_target": 240.0,  "next_earnings": "2027-02-02", "market_cap_bn": 2620},
+    "AMZN":  {"rev_growth_yoy": 11.0, "eps_growth_yoy": 18.0, "fwd_pe": 31.5,  "net_margin": 9.0,  "analyst_target": 305.0,  "next_earnings": "2027-01-29", "market_cap_bn": 2870},
+    "META":  {"rev_growth_yoy": 20.0, "eps_growth_yoy": 24.0, "fwd_pe": 24.0,  "net_margin": 34.0, "analyst_target": 760.0,  "next_earnings": "2027-01-27", "market_cap_bn": 1690},
+    "AAPL":  {"rev_growth_yoy": 8.0,  "eps_growth_yoy": 10.0, "fwd_pe": 27.0,  "net_margin": 25.0, "analyst_target": 265.0,  "next_earnings": "2027-01-28", "market_cap_bn": 3660},
+    "TSLA":  {"rev_growth_yoy": 18.0, "eps_growth_yoy": -8.0, "fwd_pe": 88.0,  "net_margin": 7.0,  "analyst_target": 380.0,  "next_earnings": "2027-01-20", "market_cap_bn": 1400},
+    "AVGO":  {"rev_growth_yoy": 30.0, "eps_growth_yoy": 38.0, "fwd_pe": 36.0,  "net_margin": 30.0, "analyst_target": 410.0,  "next_earnings": "2027-03-04", "market_cap_bn": 1740},
+    "AMD":   {"rev_growth_yoy": 22.0, "eps_growth_yoy": 12.0, "fwd_pe": 34.0,  "net_margin": 9.0,  "analyst_target": 210.0,  "next_earnings": "2027-02-02", "market_cap_bn": 370},
+    "NFLX":  {"rev_growth_yoy": 16.0, "eps_growth_yoy": 28.0, "fwd_pe": 40.0,  "net_margin": 22.0, "analyst_target": 1250.0, "next_earnings": "2027-01-19", "market_cap_bn": 480},
+    "V":     {"rev_growth_yoy": 10.0, "eps_growth_yoy": 12.0, "fwd_pe": 26.0,  "net_margin": 54.0, "analyst_target": 480.0,  "next_earnings": "2027-01-28", "market_cap_bn": 880},
+    "MA":    {"rev_growth_yoy": 12.0, "eps_growth_yoy": 14.0, "fwd_pe": 30.0,  "net_margin": 46.0, "analyst_target": 620.0,  "next_earnings": "2027-01-28", "market_cap_bn": 520},
+    "JPM":   {"rev_growth_yoy": 8.0,  "eps_growth_yoy": 10.0, "fwd_pe": 13.0,  "net_margin": 32.0, "analyst_target": 290.0,  "next_earnings": "2027-01-13", "market_cap_bn": 760},
+    "LLY":   {"rev_growth_yoy": 32.0, "eps_growth_yoy": 40.0, "fwd_pe": 42.0,  "net_margin": 24.0, "analyst_target": 1050.0, "next_earnings": "2027-02-04", "market_cap_bn": 890},
+    "COST":  {"rev_growth_yoy": 9.0,  "eps_growth_yoy": 11.0, "fwd_pe": 48.0,  "net_margin": 3.8, "analyst_target": 1020.0, "next_earnings": "2027-03-04", "market_cap_bn": 430},
+    "WMT":   {"rev_growth_yoy": 6.0,  "eps_growth_yoy": 9.0,  "fwd_pe": 36.0,  "net_margin": 2.6, "analyst_target": 118.0,  "next_earnings": "2027-02-18", "market_cap_bn": 870},
+    "FDX":   {"rev_growth_yoy": 3.0,  "eps_growth_yoy": 5.0,  "fwd_pe": 14.0,  "net_margin": 4.5, "analyst_target": 380.0,  "next_earnings": "2027-03-18", "market_cap_bn": 78},
+    "PLTR":  {"rev_growth_yoy": 55.0, "eps_growth_yoy": 90.0, "fwd_pe": 155.0, "net_margin": 12.0, "analyst_target": 190.0,  "next_earnings": "2027-02-01", "market_cap_bn": 460},
+    "CRM":   {"rev_growth_yoy": 10.0, "eps_growth_yoy": 14.0, "fwd_pe": 30.0, "net_margin": 13.0, "analyst_target": 350.0, "next_earnings": "2027-02-24", "market_cap_bn": 305},
+    "UBER":  {"rev_growth_yoy": 17.0, "eps_growth_yoy": 20.0, "fwd_pe": 26.0, "net_margin": 5.0, "analyst_target": 115.0,  "next_earnings": "2027-02-03", "market_cap_bn": 205}
+  }
+}

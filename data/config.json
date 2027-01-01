@@ -1,0 +1,20 @@
+{
+  "principal_usd": 10000.0,
+  "paper_start": "2026-12-30",
+  "paper_end": "2027-01-29",
+  "profit_goal_hkd": 1000.0,
+  "usd_hkd": 7.8,
+  "target_return_pct": 5.0,
+  "target_date": "2027-03-30",
+  "risk_level": 5,
+  "debate_top_n": 3,
+  "slippage_bps": 5.0,
+  "max_positions": 5,
+  "base_position_pct": 0.2,
+  "base_risk_pct": 0.01,
+  "order_ttl_sessions": 5,
+  "initial_starred": [
+    "AMZN",
+    "V"
+  ]
+}

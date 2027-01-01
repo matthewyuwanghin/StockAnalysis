@@ -1,0 +1,6 @@
+# runtime state (rebuilt on first boot / reset)
+data/state/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
